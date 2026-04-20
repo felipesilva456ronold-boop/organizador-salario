@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinPlan • Organizador Financeiro Avançado</title>
+    <!-- Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- html2canvas para exportar PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s, border-color 0.3s, color 0.2s;
+        }
+
+        :root {
+            --bg-gradient: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            --card-bg: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --input-bg: #f8fafc;
+            --accent: #3b82f6;
+            --accent-light: #eef2ff;
+            --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            --progress-bg: #e2e8f0;
+            --history-item-bg: #f8fafc;
+        }
+
+        body.dark {
+            --bg-gradient: linear-gradient(135deg, #0a0f1c 0%, #020617 100%);
+            --card-bg: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --input-bg: #0f172a;
+            --accent: #60a5fa;
+            --accent-light: #1e3a5f;
+            --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            --progress-bg: #334155;
+            --history-item-bg: #0f172a;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header com modo escuro */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            color: white;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo h1 {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .theme-toggle {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 40px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            color: white;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Layout principal */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 24px;
+        }
+
+        /* Card principal */
+        .card {
+            background: var(--card-bg);
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            padding: 28px;
+            color: var(--text-primary);
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-primary);
+        }
+
+        /* Input de salário */
+        .salary-section {
+            margin-bottom: 28px;
+        }
+
+        .input-label {
+            display: block;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .salary-input-wrapper {
+            display: flex;
+            gap: 12px;
+        }
+
+        .salary-field {
+            flex: 1;
+            position: relative;
+        }
+
+        .salary-field span {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .salary-field input {
+            width: 100%;
+            padding: 16px 16px 16px 42px;
+            font-size: 20px;
+            font-weight: 600;
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            outline: none;
+            background: var(--input-bg);
+            color: var(--text-primary);
+        }
+
+        .salary-field input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+
+        .save-salary-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 0 24px;
+            border-radius: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        /* Tabs de método */
+        .method-tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 16px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 10px 20px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 40px;
+            font-size: 15px;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Painel personalizado */
+        .custom-panel {
+            background: var(--accent-light);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .slider-item {
+            margin-bottom: 20px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .slider-header label {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .slider-header span {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            height: 6px;
+        }
+
+        .total-indicator {
+            text-align: right;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Botão calcular */
+        .calc-btn {
+            width: 100%;
+            background: var(--text-primary);
+            color: var(--card-bg);
+            border: none;
+            padding: 18px;
+            border-radius: 40px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 28px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .calc-btn:hover {
+            opacity: 0.9;
+            transform: scale(1.01);
+        }
+
+        /* Resultados numéricos */
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .result-card {
+            background: var(--input-bg);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .result-card.essentials { border-top: 4px solid #ef4444; }
+        .result-card.lifestyle { border-top: 4px solid #f59e0b; }
+        .result-card.investments { border-top: 4px solid #10b981; }
+
+        .result-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .result-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+
+        .progress-mini {
+            height: 6px;
+            background: var(--progress-bg);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 10px;
+        }
+
+        /* Gráfico */
+        .chart-container {
+            margin: 28px 0;
+            height: 200px;
+            position: relative;
+        }
+
+        /* Ações */
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 40px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-primary);
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .action-btn:hover {
+            background: var(--accent-light);
+        }
+
+        /* Coluna direita - Histórico e Resumo */
+        .sidebar-card {
+            background: var(--card-bg);
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            padding: 24px;
+            color: var(--text-primary);
+            margin-bottom: 24px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .clear-history {
+            color: #ef4444;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: var(--history-item-bg);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+
+        .history-item:hover {
+            border-color: var(--accent);
+        }
+
+        .history-date {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .history-salary {
+            font-weight: 700;
+            font-size: 18px;
+            margin-bottom: 12px;
+        }
+
+        .history-breakdown {
+            display: flex;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-weight: 600;
+        }
+
+        .badge.essentials { background: #fee2e2; color: #991b1b; }
+        .badge.lifestyle { background: #fef3c7; color: #92400e; }
+        .badge.investments { background: #d1fae5; color: #065f46; }
+
+        body.dark .badge.essentials { background: #7f1d1d; color: #fecaca; }
+        body.dark .badge.lifestyle { background: #78350f; color: #fde68a; }
+        body.dark .badge.investments { background: #064e3b; color: #a7f3d0; }
+
+        .empty-history {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 30px 0;
+        }
+
+        .summary-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .summary-stat:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .positive { color: #10b981; }
+        .negative { color: #ef4444; }
+
+        /* Tooltip */
+        .tooltip-icon {
+            margin-left: 6px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Responsivo */
+        @media (max-width: 900px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .card, .sidebar-card { padding: 20px; }
+            .result-grid { grid-template-columns: 1fr; }
+            .salary-input-wrapper { flex-direction: column; }
+        }
+
+        /* Animações */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="app-header">
+            <div class="logo">
+                <span style="font-size: 32px;">💰</span>
+                <h1>FinPlan</h1>
+            </div>
+            <div class="theme-toggle" id="themeToggle">
+                <span>🌙</span> Modo Escuro
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div class="dashboard">
+            <!-- Coluna Esquerda - Calculadora -->
+            <div class="card">
+                <div class="card-title">
+                    <span>📊</span> Planejador Mensal
+                </div>
+
+                <!-- Input Salário -->
+                <div class="salary-section">
+                    <label class="input-label">Salário Líquido</label>
+                    <div class="salary-input-wrapper">
+                        <div class="salary-field">
+                            <span>R$</span>
+                            <input type="text" id="salaryInput" placeholder="2.500,00" value="5.000,00">
+                        </div>
+                        <button class="save-salary-btn" id="saveSalaryBtn">💾 Salvar</button>
+                    </div>
+                </div>
+
+                <!-- Tabs Método -->
+                <div class="method-tabs">
+                    <button class="tab-btn active" data-tab="503020">📐 50-30-20</button>
+                    <button class="tab-btn" data-tab="custom">✏️ Personalizado</button>
+                </div>
+
+                <!-- Painel Personalizado -->
+                <div class="custom-panel" id="customPanel" style="display: none;">
+                    <div class="slider-item">
+                        <div class="slider-header">
+                            <label>🏠 Essenciais</label>
+                            <span id="customEssentialVal">50%</span>
+                        </div>
+                        <input type="range" id="essentialSlider" min="0" max="100" value="50" step="1">
+                    </div>
+                    <div class="slider-item">
+                        <div class="slider-header">
+                            <label>🎉 Estilo de Vida</label>
+                            <span id="customLifestyleVal">30%</span>
+                        </div>
+                        <input type="range" id="lifestyleSlider" min="0" max="100" value="30" step="1">
+                    </div>
+                    <div class="slider-item">
+                        <div class="slider-header">
+                            <label>🚀 Investimentos</label>
+                            <span id="customInvestVal">20%</span>
+                        </div>
+                        <input type="range" id="investSlider" min="0" max="100" value="20" step="1">
+                    </div>
+                    <div class="total-indicator">
+                        Total: <strong id="totalPercent">100%</strong>
+                    </div>
+                </div>
+
+                <button class="calc-btn" id="calcBtn">
+                    <span>🔄</span> Calcular Divisão
+                </button>
+
+                <!-- Resultados -->
+                <div id="resultsSection" style="display: none;">
+                    <div class="result-grid">
+                        <div class="result-card essentials">
+                            <div class="result-label">🏠 Essenciais <span class="tooltip-icon" title="Aluguel, contas, mercado">ⓘ</span></div>
+                            <div class="result-value" id="essentialValue">R$ 0,00</div>
+                            <div class="progress-mini">
+                                <div class="progress-fill" id="essentialBar" style="width: 0%; background: #ef4444;"></div>
+                            </div>
+                        </div>
+                        <div class="result-card lifestyle">
+                            <div class="result-label">🎉 Estilo de Vida <span class="tooltip-icon" title="Lazer, ifood, assinaturas">ⓘ</span></div>
+                            <div class="result-value" id="lifestyleValue">R$ 0,00</div>
+                            <div class="progress-mini">
+                                <div class="progress-fill" id="lifestyleBar" style="width: 0%; background: #f59e0b;"></div>
+                            </div>
+                        </div>
+                        <div class="result-card investments">
+                            <div class="result-label">🚀 Investimentos <span class="tooltip-icon" title="Reserva, FIIs, Ações">ⓘ</span></div>
+                            <div class="result-value" id="investValue">R$ 0,00</div>
+                            <div class="progress-mini">
+                                <div class="progress-fill" id="investBar" style="width: 0%; background: #10b981;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico Pizza -->
+                    <div class="chart-container">
+                        <canvas id="distributionChart"></canvas>
+                    </div>
+
+                    <!-- Botões de Ação -->
+                    <div class="action-buttons">
+                        <button class="action-btn" id="saveToHistoryBtn">💾 Salvar no Histórico</button>
+                        <button class="action-btn" id="exportPdfBtn">📄 Exportar PDF</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coluna Direita - Histórico e Estatísticas -->
+            <div>
+                <!-- Histórico -->
+                <div class="sidebar-card">
+                    <div class="history-header">
+                        <h3 style="font-size: 18px;">📋 Histórico de Cálculos</h3>
+                        <button class="clear-history" id="clearHistoryBtn">Limpar</button>
+                    </div>
+                    <div class="history-list" id="historyList">
+                        <div class="empty-history">
+                            Nenhum cálculo salvo ainda.<br>
+                            Clique em "Salvar no Histórico"
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumo Acumulado -->
+                <div class="sidebar-card">
+                    <h3 style="font-size: 18px; margin-bottom: 20px;">📈 Resumo Acumulado</h3>
+                    <div id="summaryStats">
+                        <div class="summary-stat">
+                            <span class="stat-label">Total Salários</span>
+                            <span class="stat-value" id="totalSalarySum">R$ 0,00</span>
+                        </div>
+                        <div class="summary-stat">
+                            <span class="stat-label">Total Investido</span>
+                            <span class="stat-value positive" id="totalInvestSum">R$ 0,00</span>
+                        </div>
+                        <div class="summary-stat">
+                            <span class="stat-label">Média Mensal (Inv.)</span>
+                            <span class="stat-value" id="avgInvest">R$ 0,00</span>
+                        </div>
+                        <div class="summary-stat">
+                            <span class="stat-label">Registros</span>
+                            <span class="stat-value" id="recordCount">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dica do dia -->
+                <div class="sidebar-card" style="background: var(--accent-light); border: 1px solid var(--accent);">
+                    <div style="display: flex; gap: 12px;">
+                        <span style="font-size: 28px;">💡</span>
+                        <div>
+                            <h4 style="margin-bottom: 8px;">Dica Financeira</h4>
+                            <p id="dailyTip" style="color: var(--text-primary); font-size: 14px; line-height: 1.5;">
+                                Pague-se primeiro! Transfira o valor de investimentos assim que o salário cair.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            // ========== ESTADO GLOBAL ==========
+            let chartInstance = null;
+            let currentSalary = 5000;
+            let currentMethod = '503020'; // '503020' ou 'custom'
+            let currentResults = null;
+            let historyData = [];
+            
+            // Elementos DOM
+            const salaryInput = document.getElementById('salaryInput');
+            const calcBtn = document.getElementById('calcBtn');
+            const resultsSection = document.getElementById('resultsSection');
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const customPanel = document.getElementById('customPanel');
+            
+            // Sliders
+            const essentialSlider = document.getElementById('essentialSlider');
+            const lifestyleSlider = document.getElementById('lifestyleSlider');
+            const investSlider = document.getElementById('investSlider');
+            const customEssentialVal = document.getElementById('customEssentialVal');
+            const customLifestyleVal = document.getElementById('customLifestyleVal');
+            const customInvestVal = document.getElementById('customInvestVal');
+            const totalPercent = document.getElementById('totalPercent');
+
+            // Resultados
+            const essentialValue = document.getElementById('essentialValue');
+            const lifestyleValue = document.getElementById('lifestyleValue');
+            const investValue = document.getElementById('investValue');
+            const essentialBar = document.getElementById('essentialBar');
+            const lifestyleBar = document.getElementById('lifestyleBar');
+            const investBar = document.getElementById('investBar');
+
+            // Histórico
+            const historyList = document.getElementById('historyList');
+            const totalSalarySum = document.getElementById('totalSalarySum');
+            const totalInvestSum = document.getElementById('totalInvestSum');
+            const avgInvest = document.getElementById('avgInvest');
+            const recordCount = document.getElementById('recordCount');
+
+            // ========== INICIALIZAÇÃO ==========
+            function init() {
+                loadHistory();
+                setupSalaryMask();
+                setupTabs();
+                setupSliders();
+                setupEventListeners();
+                updateSummary();
+                renderHistory();
+                
+                // Calcular inicial
+                setTimeout(() => calculate(), 100);
+            }
+
+            // Máscara de salário
+            function setupSalaryMask() {
+                salaryInput.addEventListener('input', function(e) {
+                    let value = e.target.value.replace(/\D/g, '');
+                    if (value === '') {
+                        e.target.value = '';
+                        return;
+                    }
+                    value = (parseInt(value, 10) / 100).toFixed(2);
+                    value = value.replace('.', ',');
+                    e.target.value = value;
+                });
+            }
+
+            function getSalaryValue() {
+                let str = salaryInput.value.replace(/\./g, '').replace(',', '.');
+                return parseFloat(str) || 0;
+            }
+
+            // Tabs
+            function setupTabs() {
+                tabBtns.forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        tabBtns.forEach(b => b.classList.remove('active'));
+                        this.classList.add('active');
+                        currentMethod = this.dataset.tab;
+                        
+                        if (currentMethod === 'custom') {
+                            customPanel.style.display = 'block';
+                        } else {
+                            customPanel.style.display = 'none';
+                        }
+                    });
+                });
+            }
+
+            // Sliders personalizados
+            function setupSliders() {
+                function updateSliders() {
+                    let e = parseInt(essentialSlider.value);
+                    let l = parseInt(lifestyleSlider.value);
+                    let i = parseInt(investSlider.value);
+                    
+                    // Ajustar para soma 100
+                    const soma = e + l + i;
+                    if (soma !== 100) {
+                        i = 100 - e - l;
+                        if (i >= 0 && i <= 100) {
+                            investSlider.value = i;
+                        } else {
+                            l = 100 - e - i;
+                            lifestyleSlider.value = Math.max(0, Math.min(100, l));
+                        }
+                    }
+                    
+                    customEssentialVal.textContent = essentialSlider.value + '%';
+                    customLifestyleVal.textContent = lifestyleSlider.value + '%';
+                    customInvestVal.textContent = investSlider.value + '%';
+                    totalPercent.textContent = (parseInt(essentialSlider.value) + parseInt(lifestyleSlider.value) + parseInt(investSlider.value)) + '%';
+                }
+                
+                essentialSlider.addEventListener('input', updateSliders);
+                lifestyleSlider.addEventListener('input', updateSliders);
+                investSlider.addEventListener('input', updateSliders);
+            }
+
+            // ========== CÁLCULO PRINCIPAL ==========
+            function calculate() {
+                const salary = getSalaryValue();
+                if (salary <= 0) {
+                    alert('Digite um salário válido!');
+                    return;
+                }
+                
+                currentSalary = salary;
+                let pEssential, pLifestyle, pInvest;
+                
+                if (currentMethod === '503020') {
+                    pEssential = 0.50;
+                    pLifestyle = 0.30;
+                    pInvest = 0.20;
+                } else {
+                    pEssential = parseInt(essentialSlider.value) / 100;
+                    pLifestyle = parseInt(lifestyleSlider.value) / 100;
+                    pInvest = parseInt(investSlider.value) / 100;
+                }
+                
+                const vEssential = salary * pEssential;
+                const vLifestyle = salary * pLifestyle;
+                const vInvest = salary * pInvest;
+                
+                currentResults = {
+                    salary,
+                    essential: vEssential,
+                    lifestyle: vLifestyle,
+                    invest: vInvest,
+                    percentages: { essential: pEssential, lifestyle: pLifestyle, invest: pInvest },
+                    date: new Date().toISOString(),
+                    method: currentMethod
+                };
+                
+                // Atualizar UI
+                essentialValue.textContent = formatCurrency(vEssential);
+                lifestyleValue.textContent = formatCurrency(vLifestyle);
+                investValue.textContent = formatCurrency(vInvest);
+                
+                essentialBar.style.width = (pEssential * 100) + '%';
+                lifestyleBar.style.width = (pLifestyle * 100) + '%';
+                investBar.style.width = (pInvest * 100) + '%';
+                
+                updateChart(pEssential, pLifestyle, pInvest);
+                updateTip(vInvest);
+                
+                resultsSection.style.display = 'block';
+            }
+
+            function formatCurrency(value) {
+                return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+
+            // Gráfico
+            function updateChart(e, l, i) {
+                const ctx = document.getElementById('distributionChart').getContext('2d');
+                
+                if (chartInstance) {
+                    chartInstance.destroy();
+                }
+                
+                const isDark = document.body.classList.contains('dark');
+                const textColor = isDark ? '#f1f5f9' : '#0f172a';
+                
+                chartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Essenciais', 'Estilo de Vida', 'Investimentos'],
+                        datasets: [{
+                            data: [e * 100, l * 100, i * 100],
+                            backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
+                            borderWidth: 0,
+                            borderRadius: 8,
+                            spacing: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '65%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: textColor, font: { size: 13, weight: '600' }, padding: 15 }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => `${ctx.label}: ${ctx.raw.toFixed(1)}%`
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function updateTip(investValue) {
+                const tips = [
+                    `Transfira ${formatCurrency(investValue)} para investimentos assim que o salário cair!`,
+                    `Com ${formatCurrency(investValue)} por mês, em 10 anos você terá mais de ${formatCurrency(investValue * 12 * 10 * 1.5)} (considerando juros).`,
+                    `Que tal automatizar uma transferência de ${formatCurrency(investValue)} para sua conta de investimentos?`,
+                    `Seu "eu do futuro" agradece por investir ${formatCurrency(investValue)} hoje!`
+                ];
+                document.getElementById('dailyTip').textContent = tips[Math.floor(Math.random() * tips.length)];
+            }
+
+            // ========== HISTÓRICO (LOCAL STORAGE) ==========
+            function loadHistory() {
+                const saved = localStorage.getItem('finplan_history');
+                if (saved) {
+                    historyData = JSON.parse(saved);
+                }
+            }
+
+            function saveHistory() {
+                localStorage.setItem('finplan_history', JSON.stringify(historyData));
+            }
+
+            function addToHistory() {
+                if (!currentResults) {
+                    alert('Calcule primeiro!');
+                    return;
+                }
+                
+                const entry = {
+                    ...currentResults,
+                    id: Date.now(),
+                    date: new Date().toISOString()
+                };
+                
+                historyData.unshift(entry);
+                // Manter apenas últimos 50 registros
+                if (historyData.length > 50) historyData.pop();
+                
+                saveHistory();
+                renderHistory();
+                updateSummary();
+            }
+
+            function renderHistory() {
+                if (historyData.length === 0) {
+                    historyList.innerHTML = '<div class="empty-history">Nenhum cálculo salvo ainda.<br>Clique em "Salvar no Histórico"</div>';
+                    return;
+                }
+                
+                historyList.innerHTML = historyData.slice(0, 10).map(entry => {
+                    const date = new Date(entry.date);
+                    const dateStr = date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+                    
+                    return `
+                        <div class="history-item" data-id="${entry.id}">
+                            <div class="history-date">
+                                <span>📅 ${dateStr}</span>
+                                <span>${entry.method === '503020' ? '📐 50-30-20' : '✏️ Personalizado'}</span>
+                            </div>
+                            <div class="history-salary">${formatCurrency(entry.salary)}</div>
+                            <div class="history-breakdown">
+                                <span class="badge essentials">🏠 ${formatCurrency(entry.essential)}</span>
+                                <span class="badge lifestyle">🎉 ${formatCurrency(entry.lifestyle)}</span>
+                                <span class="badge investments">🚀 ${formatCurrency(entry.invest)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                // Adicionar evento de clique para carregar
+                document.querySelectorAll('.history-item').forEach(item => {
+                    item.addEventListener('click', function() {
+                        const id = parseInt(this.dataset.id);
+                        const entry = historyData.find(e => e.id === id);
+                        if (entry) {
+                            salaryInput.value = entry.salary.toFixed(2).replace('.', ',');
+                            currentMethod = entry.method;
+                            
+                            // Atualizar UI das tabs
+                            tabBtns.forEach(btn => {
+                                btn.classList.toggle('active', btn.dataset.tab === entry.method);
+                            });
+                            customPanel.style.display = entry.method === 'custom' ? 'block' : 'none';
+                            
+                            if (entry.method === 'custom') {
+                                essentialSlider.value = entry.percentages.essential * 100;
+                                lifestyleSlider.value = entry.percentages.lifestyle * 100;
+                                investSlider.value = entry.percentages.invest * 100;
+                                customEssentialVal.textContent = essentialSlider.value + '%';
+                                customLifestyleVal.textContent = lifestyleSlider.value + '%';
+                                customInvestVal.textContent = investSlider.value + '%';
+                            }
+                            
+                            calculate();
+                        }
+                    });
+                });
+            }
+
+            function updateSummary() {
+                if (historyData.length === 0) {
+                    totalSalarySum.textContent = 'R$ 0,00';
+                    totalInvestSum.textContent = 'R$ 0,00';
+                    avgInvest.textContent = 'R$ 0,00';
+                    recordCount.textContent = '0';
+                    return;
+                }
+                
+                const totalSalary = historyData.reduce((sum, e) => sum + e.salary, 0);
+                const totalInvest = historyData.reduce((sum, e) => sum + e.invest, 0);
+                const avg = totalInvest / historyData.length;
+                
+                totalSalarySum.textContent = formatCurrency(totalSalary);
+                totalInvestSum.textContent = formatCurrency(totalInvest);
+                avgInvest.textContent = formatCurrency(avg);
+                recordCount.textContent = historyData.length;
+            }
+
+            function clearHistory() {
+                if (confirm('Apagar todo o histórico?')) {
+                    historyData = [];
+                    saveHistory();
+                    renderHistory();
+                    updateSummary();
+                }
+            }
+
+            // ========== EXPORTAÇÃO PDF ==========
+            async function exportPDF() {
+                if (!currentResults) {
+                    alert('Calcule primeiro!');
+                    return;
+                }
+                
+                const element = document.querySelector('.card');
+                const canvas = await html2canvas(element, {
+                    scale: 2,
+                    backgroundColor: document.body.classList.contains('dark') ? '#1e293b' : '#ffffff'
+                });
+                
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+                
+                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.save(`finplan-${new Date().toLocaleDateString()}.pdf`);
+            }
+
+            // ========== MODO ESCURO ==========
+            function setupTheme() {
+                const toggle = document.getElementById('themeToggle');
+                const savedTheme = localStorage.getItem('finplan_theme');
+                
+                if (savedTheme === 'dark') {
+                    document.body.classList.add('dark');
+                    toggle.innerHTML = '<span>☀️</span> Modo Claro';
+                }
+                
+                toggle.addEventListener('click', () => {
+                    document.body.classList.toggle('dark');
+                    const isDark = document.body.classList.contains('dark');
+                    toggle.innerHTML = isDark ? '<span>☀️</span> Modo Claro' : '<span>🌙</span> Modo Escuro';
+                    localStorage.setItem('finplan_theme', isDark ? 'dark' : 'light');
+                    
+                    // Recriar gráfico com cores novas
+                    if (currentResults) {
+                        const p = currentResults.percentages;
+                        updateChart(p.essential, p.lifestyle, p.invest);
+                    }
+                });
+            }
+
+            // ========== EVENT LISTENERS ==========
+            function setupEventListeners() {
+                calcBtn.addEventListener('click', calculate);
+                document.getElementById('saveToHistoryBtn').addEventListener('click', addToHistory);
+                document.getElementById('exportPdfBtn').addEventListener('click', exportPDF);
+                document.getElementById('clearHistoryBtn').addEventListener('click', clearHistory);
+                document.getElementById('saveSalaryBtn').addEventListener('click', calculate);
+                
+                salaryInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') calculate();
+                });
+                
+                setupTheme();
+            }
+
+            // Iniciar!
+            init();
+        })();
+    </script>
+</body>
+</html>
